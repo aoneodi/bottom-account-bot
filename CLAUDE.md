@@ -12,7 +12,7 @@ Weekly Thursday automation: screenshot Shopee ads performance for underperformin
 
 - `shopee_ads_screenshot.py` — PyAutoGUI bot. Drives the browser, takes cropped screenshots, saves to `screenshots/`.
 - `insert_to_slides.py` — Inserts screenshots into both the template deck and meeting deck. Duplicates template slide for template deck; replaces images in-place for meeting deck.
-- `read_brands_from_sheet.py` — Fetches brand list from Google Sheet "Bottom" tab via service account. Skips red-text rows (belum sebulan) and HOL (Lazada-only).
+- `read_brands_from_sheet.py` — Fetches brand list from Google Sheet "Bottom" tab (C4:C60) via service account. Skips only HOL (Lazada-only). **Since 2026-12-07 red-text rows (belum sebulan) are NO LONGER skipped** — the one-month rule was dropped for both the Shopee and TikTok bots; every brand on the Bottom list is captured.
 - `send_email.py` — Gmail transport (`send_email`), plus `send_login_reminder` and the legacy `send_success_report`.
 - `report_run.py` — Builds and sends the per-brand outcome report (added 2026-09-21). See **Run reporting**.
 - `config.py` — URLs, Slides IDs, email recipients, timing constants, and `DATE_FILTERS` (which date ranges to capture/insert; `["1bulan"]` since 2026-09-16).
@@ -75,7 +75,7 @@ User must navigate to Pilih Toko page manually before starting the bot. The bot 
 
 - **Sheet:** `1POC6XDI1WEcSUEQG4rXgW5I2SkQwicduVJ9OY1wOW_4` tab **"Bottom"**
 - Auto-updates every Thursday. Brand codes in column C ("Akun"), starting row 4.
-- **Exclusions:** red-text rows (belum sebulan), HOL (Lazada-only).
+- **Exclusions:** HOL (Lazada-only) only. Red-text rows (belum sebulan) were excluded until 2026-12-07; that rule is gone.
 - **Auth:** service account `bottom-ads-bot-shopee@fbi-dev-484410.iam.gserviceaccount.com`.
 
 ## Two presentations
