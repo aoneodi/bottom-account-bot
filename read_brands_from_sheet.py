@@ -19,23 +19,17 @@ def get_service():
     return build("sheets", "v4", credentials=creds)
 
 
-def is_red_text(color):
-    if not color:
-        return False
-    r = color.get("red", 0)
-    g = color.get("green", 0)
-    b = color.get("blue", 0)
-    return r > 0.8 and g < 0.2 and b < 0.2
-
-
 def fetch_bottom_brands():
-    """Return list of brand codes from the Bottom tab, skipping red-text rows."""
+    """Return every brand code in the Bottom tab (except HOL, which is Lazada-only).
+
+    Red-text rows ("belum sebulan") used to be skipped. Since 2026-12-07 the
+    one-month rule is dropped: every brand on the Bottom list gets captured."""
     service = get_service()
     result = service.spreadsheets().get(
         spreadsheetId=SHEET_ID,
-        ranges=[f"{TAB_NAME}!C4:C40"],
+        ranges=[f"{TAB_NAME}!C4:C60"],
         includeGridData=True,
-        fields="sheets(data(rowData(values(formattedValue,effectiveFormat(textFormat(foregroundColor))))))",
+        fields="sheets(data(rowData(values(formattedValue))))",
     ).execute()
 
     rows = result["sheets"][0]["data"][0].get("rowData", [])
@@ -48,9 +42,6 @@ def fetch_bottom_brands():
         code = cell.get("formattedValue", "").strip()
         if not code:
             continue
-        fg = cell.get("effectiveFormat", {}).get("textFormat", {}).get("foregroundColor")
-        if is_red_text(fg):
-            continue
         if code == "HOL":
             continue
         brands.append(code)
@@ -59,6 +50,6 @@ def fetch_bottom_brands():
 
 if __name__ == "__main__":
     brands = fetch_bottom_brands()
-    print(f"Found {len(brands)} brands (excluded red-text):")
+    print(f"Found {len(brands)} brands (HOL excluded):")
     for b in brands:
         print(f"  {b}")
