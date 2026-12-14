@@ -382,10 +382,17 @@ def search_and_verify(akun, username, attempts=3):
         # RE-NAVIGATES to Pilih Toko (go_back_to_pilih_toko dismisses popups with
         # Escape first) before selecting the filter and searching again.
         go_back_to_pilih_toko()
+        # A registered popup (e.g. Chrome's "Save password?" bubble, which sat
+        # over the Detail link for the whole 2026-12-14 run) must go before the
+        # search, or every brand reads as "not found".
+        popups.dismiss()
         refresh_page_y_offset()
         select_username_filter()
         search_shop(username)
-        if detail_link_present(akun):
+        found = detail_link_present(akun)
+        if not found and popups.dismiss():
+            found = detail_link_present(akun)
+        if found:
             if attempt > 0:
                 print(f"    Search succeeded on attempt {attempt + 1}/{attempts}")
             return True

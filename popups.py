@@ -62,6 +62,20 @@ KNOWN_POPUPS = [
         "threshold": 18.0,
         "close_offset": (142, 449),        # "Ingatkan Saya Nanti", from banner top-left
     },
+    {
+        "name": "Chrome 'Save password?' bubble",
+        # Not Shopee's — Chrome's own password-manager bubble, raised when some
+        # automated login (pauzi+bar-m@…) filled a form in this Chrome. It hangs
+        # under the omnibox over the Pilih Toko Aksi column, hiding the Detail
+        # link, so on 2026-12-14 every one of 35 brands read blue=0 and was
+        # reported "not found". Escape does not close it (focus is in the page)
+        # and neither do page clicks; its X does. X verified with a marker on
+        # _dbg_detail_fail_IDL-M.png at (1538, 141).
+        "template": "popup_chrome_save_password.png",  # key icon + "Save password?"
+        "search": (1000, 200, 1600, 330),
+        "threshold": 18.0,
+        "close_offset": (398, -109),       # the bubble's X, from template top-left
+    },
 ]
 
 REF_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ref_images")

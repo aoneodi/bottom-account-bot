@@ -86,13 +86,23 @@ def parse_log(path):
 
 def build(brands, log, shot_rc, slides_rc, stamp):
     failures, skipped, bad_metrics, modal = parse_log(log)
+    # A shop genuinely missing from the account is one or two brands. When
+    # (nearly) all of them are "not found", the screen was blocked — on
+    # 2026-12-14 a Chrome "Save password?" bubble hid the Detail link for all
+    # 35 — and telling the team to ask an admin sends them the wrong way.
+    blocked = len(brands) >= 5 and len(set(skipped) & set(brands)) >= 0.8 * len(brands)
     rows, ok = [], 0
     for b in brands:
         shot = screenshot_present(b, stamp)
         if not shot:
-            why = ("shop not found on Pilih Toko, even on retry — ACTION: ask an admin to add "
-                   "this shop to the ahacommerce:biteam account" if b in skipped
-                   else "not captured, even on the automatic retry")
+            if b in skipped and blocked:
+                why = ("reported not found, but so was nearly every brand — the screen was "
+                       "probably blocked (popup), NOT a missing shop; see screenshots/_dbg_detail_fail_*")
+            elif b in skipped:
+                why = ("shop not found on Pilih Toko, even on retry — ACTION: ask an admin to add "
+                       "this shop to the ahacommerce:biteam account")
+            else:
+                why = "not captured, even on the automatic retry"
             rows.append((b, "NO", "-", why))
             continue
         # The file existing is not the same as the capture being usable.
@@ -129,6 +139,9 @@ def build(brands, log, shot_rc, slides_rc, stamp):
         f"Bottom Account run for {stamp}.",
         f"Fully done: {ok}/{len(brands)} brands.",
         "",
+        *(["⚠ Nearly every brand came back 'not found' — that means the screen was blocked",
+           "  (e.g. a popup over the shop table), not that the shops are missing. No admin action needed.",
+           ""] if blocked else []),
         *lines,
         "",
     ]
