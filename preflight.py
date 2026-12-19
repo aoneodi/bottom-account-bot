@@ -21,6 +21,7 @@ import subprocess
 import sys
 import time
 
+import chrome_app
 import display
 
 PILIH_TOKO_URL = "https://seller.shopee.co.id/portal/shop"
@@ -50,10 +51,13 @@ def bring_to_front(log=print, tries=3):
     flipped from exit 0 to exit 1 between two runs minutes apart.
     """
     for attempt in range(1, tries + 1):
-        _osa('tell application "Google Chrome" to activate')
+        try:
+            chrome_app.activate()   # by pid — omnichat's Chrome shares the name
+        except Exception as e:
+            log(f"  preflight: activate failed: {e}")
         time.sleep(1.5 * attempt)
         who = frontmost()
-        if who == "Google Chrome":
+        if chrome_app.frontmost_is_mine():
             return True
         log(f"  preflight: front window is {who!r}, not Chrome "
             f"(attempt {attempt}/{tries})")
@@ -61,9 +65,7 @@ def bring_to_front(log=print, tries=3):
 
 
 def chrome_running():
-    rc, out, _ = _osa('tell application "System Events" to '
-                      '(name of processes) contains "Google Chrome"')
-    return out == "true"
+    return chrome_app.main_pid() is not None
 
 
 def ensure_geometry(log=print):
@@ -90,21 +92,18 @@ def ensure_geometry(log=print):
             "holding it. NOT treating this as a login problem.")
         return False
     l, t, r, b = WINDOW_BOUNDS
-    _osa(f'tell application "Google Chrome" to set bounds of window 1 '
-         f'to {{{l}, {t}, {r}, {b}}}')
+    chrome_app.set_bounds(l, t, r, b)
     time.sleep(1)
-    rc, out, _ = _osa('tell application "Google Chrome" to get bounds of window 1')
+    out = chrome_app.get_bounds()
     log(f"  preflight: Chrome window bounds {out}")
     return True
 
 
 def goto_pilih_toko(log=print):
     """Navigate the front tab to Pilih Toko. Returns the URL that came back."""
-    _osa(f'tell application "Google Chrome" to set URL of active tab of '
-         f'window 1 to "{PILIH_TOKO_URL}"')
+    chrome_app.set_front_url(PILIH_TOKO_URL)
     time.sleep(PAGE_WAIT)
-    rc, url, _ = _osa('tell application "Google Chrome" to get URL of '
-                      'active tab of window 1')
+    url = chrome_app.front_url()
     log(f"  preflight: landed on {url}")
     return url
 
@@ -153,7 +152,7 @@ def main():
     # takes ~9s, and anything that grabs focus in that window would otherwise
     # be captured instead of the shop list.
     who = frontmost()
-    if who != "Google Chrome":
+    if not chrome_app.frontmost_is_mine():
         log(f"  preflight: {who!r} took the front before the capture — "
             f"environment problem, not a login problem")
         return 2

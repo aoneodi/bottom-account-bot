@@ -7,6 +7,7 @@ import sys
 import webbrowser
 from datetime import datetime
 
+import chrome_app
 import display
 import popups
 import shopee_lang
@@ -381,6 +382,14 @@ def search_and_verify(akun, username, attempts=3):
         # page and the result never appears (blue=0). So each attempt explicitly
         # RE-NAVIGATES to Pilih Toko (go_back_to_pilih_toko dismisses popups with
         # Escape first) before selecting the filter and searching again.
+        # Re-assert OUR Chrome as frontmost before every search: Cmd+L and typing go
+        # to whatever is in front, and omnichat's WhatsApp Chrome can pop a window
+        # when it restarts its browser.
+        try:
+            chrome_app.activate()
+            time.sleep(0.8)
+        except Exception as e:
+            print(f"    ⚠ could not activate Chrome: {e}")
         go_back_to_pilih_toko()
         # A registered popup (e.g. Chrome's "Save password?" bubble, which sat
         # over the Detail link for the whole 2026-12-14 run) must go before the
@@ -412,12 +421,12 @@ def get_seller_domain(akun):
 
 
 def current_url():
-    """The front tab's URL, straight from Chrome — no pixel guessing."""
-    r = subprocess.run(
-        ["osascript", "-e",
-         'tell application "Google Chrome" to get URL of active tab of window 1'],
-        capture_output=True, text=True)
-    return r.stdout.strip()
+    """The front tab's URL, straight from Chrome — no pixel guessing.
+    By pid (chrome_app): omnichat's WhatsApp Chrome shares the name "Google Chrome"."""
+    try:
+        return chrome_app.front_url()
+    except Exception:
+        return ""
 
 
 def click_iklan_shopee(akun, attempts=3):
