@@ -14,6 +14,8 @@ The menu only opens on a REAL click (a JS click did nothing), so the clicks go t
 pyautogui; the targets are found by their text, not by fixed coordinates.
 """
 import json
+
+import chrome_app
 import subprocess
 import time
 
@@ -28,11 +30,10 @@ ACCOUNT = "ahacommerce:biteam"
 
 
 def _js(code):
-    r = subprocess.run(["osascript", "-e",
-                        'tell application "Google Chrome" to execute active tab of window 1 '
-                        f'javascript {json.dumps(code)}'],
-                       capture_output=True, text=True, timeout=60)
-    return r.stdout.strip()
+    try:
+        return chrome_app.front_js(code, timeout=60)   # by pid, see chrome_app
+    except Exception:
+        return ""
 
 
 def current():
@@ -70,7 +71,7 @@ def switch(lang, log=print):
     if current() == lang:
         return True
     label = LABELS[lang]
-    subprocess.run(["osascript", "-e", 'tell application "Google Chrome" to activate'])
+    chrome_app.activate()
     time.sleep(0.8)
     acct = _point("function(e){return (e.innerText||'').trim()===%s}" % json.dumps(ACCOUNT))
     if not acct:
@@ -126,7 +127,6 @@ def restore_indonesian(log=print):
     """End of run: leave the shared account in Indonesian, as the team uses it."""
     if current() == "id":
         return True
-    subprocess.run(["osascript", "-e", 'tell application "Google Chrome" to set URL of active tab '
-                    'of window 1 to "https://seller.shopee.co.id/portal/marketing/pas/index"'])
+    chrome_app.set_front_url("https://seller.shopee.co.id/portal/marketing/pas/index")
     time.sleep(15)
     return switch("id", log)
